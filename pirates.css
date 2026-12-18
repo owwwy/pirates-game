@@ -145,7 +145,6 @@ dialog::backdrop{background:#10020999}
 .range-options input{accent-color:#ffbf7e;width:18px;height:18px;flex:none}
 #detail-text strong{color:var(--paper)}
 #detail-text p{margin:8px 0}
-#detail-text small{display:block;font-size:12px;opacity:.8;margin-top:12px}
 
 /* Rule reference: full-width heading above its explanation. */
 .rule-list{margin:16px 0;padding:0;min-width:0}
