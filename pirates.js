@@ -315,7 +315,6 @@ function navigate(hash) {
   else location.hash=hash;
 }
 let rangePlayers = 10;
-let shotRange = 1;
 
 function drawRange() {
   const n = rangePlayers;
@@ -324,8 +323,8 @@ function drawRange() {
   const psycho = get('range-psycho').checked;
   const zoom = get('range-zoom').checked;
   const raft = get('range-raft').checked;
-  const reach = storm ? 1 : psycho ? n-1 : shotRange + bonus;
-  get('effective').textContent = storm ? 'Шторм — только соседи' : psycho ? 'Псих — дальность не ограничена' : 'Дальность БАХ — ' + (bonus ? shotRange + ' + 1 = ' : '') + reach;
+  const reach = storm ? 1 : psycho ? n-1 : 1 + bonus;
+  get('effective').textContent = storm ? 'Шторм — только соседи' : psycho ? 'Псих — дальность не ограничена' : 'Дальность БАХ — ' + reach;
   const shots = [];
   const seats = [];
   let count = 0;
@@ -347,23 +346,18 @@ function drawRange() {
   get('shots').innerHTML = shots.join('');
   get('seats').innerHTML = seats.join('');
   get('total').textContent = count+' из '+(n-1);
-  for (const [id,value,min,max] of [['alive',n,2,10],['power',shotRange,1,5]]) {
-    const output = get(id);
-    output.value = value;
-    output.previousElementSibling.disabled = value === min;
-    output.nextElementSibling.disabled = value === max;
-  }
+  const output = get('alive');
+  output.value = n;
+  output.previousElementSibling.disabled = n === 2;
+  output.nextElementSibling.disabled = n === 10;
 }
-for (const id of ['alive','power']) {
-  const output = get(id);
-  for (const delta of [-1,1]) {
-    const button = delta < 0 ? output.previousElementSibling : output.nextElementSibling;
-    button.onclick = () => {
-      if (id === 'alive') rangePlayers += delta;
-      else shotRange += delta;
-      drawRange();
-    };
-  }
+const aliveOutput = get('alive');
+for (const delta of [-1,1]) {
+  const button = delta < 0 ? aliveOutput.previousElementSibling : aliveOutput.nextElementSibling;
+  button.onclick = () => {
+    rangePlayers = Math.max(2, Math.min(10, rangePlayers + delta));
+    drawRange();
+  };
 }
 
 for (const id of ['range-storm','range-psycho','range-zoom','range-raft']) get(id).onchange = drawRange;

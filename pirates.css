@@ -146,3 +146,11 @@ dialog::backdrop{background:#10020999}
 #detail-text strong{color:var(--paper)}
 #detail-text p{margin:8px 0}
 #detail-text small{display:block;font-size:12px;opacity:.8;margin-top:12px}
+
+/* Rule reference: full-width heading above its explanation. */
+.rule-list{margin:16px 0;padding:0;min-width:0}
+.rule-item{padding:16px 0;border-bottom:1px solid var(--line);min-width:0;break-inside:avoid}
+.rule-item:first-child{padding-top:0}
+.rule-item:last-child{border-bottom:0;padding-bottom:0}
+.rule-item dt{display:block;color:var(--paper);font-size:16px;line-height:24px;font-weight:650;margin:0 0 6px;word-break:normal;overflow-wrap:break-word}
+.rule-item dd{display:block;margin:0;line-height:24px;word-break:normal;overflow-wrap:break-word}
