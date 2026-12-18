@@ -4,8 +4,8 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#160c19">
-<meta name="description" content="Правила и каталог карт настольной игры Pirates.">
-<title>Pirates — правила игры</title>
+<meta name="description" content="Правила и каталог карт настольной игры Пробитое корыто.">
+<title>Пробитое корыто — правила игры</title>
 <link rel="stylesheet" href="pirates.css">
 <script src="pirates.js" defer></script>
 </head>
@@ -22,16 +22,26 @@
 <symbol id="external" viewBox="0 0 24 24"><path d="M7 17 17 7M7 7h10v10"/></symbol>
 <symbol id="close" viewBox="0 0 24 24"><path d="m6 6 12 12M18 6 6 18"/></symbol>
 </svg>
+<section id="guide" hidden aria-label="Подготовка к игре">
+<div class="mast">
+<a href="#home" class="wordmark"><svg viewBox="0 0 32 50" aria-hidden="true"><path d="M15 2h2v2l10 2-10 2v3h9q-3 7 3 15l-12-2v4l15-3-6 9H7l-6-6 14 1V13L4 26Q2 18 15 10Z"/><path d="M6 37h20M10 41h12M14 45h4" fill="none" stroke="currentColor" stroke-width="2.5"/></svg>Пробитое<br>корыто</a>
+<button id="toggleGuide" aria-label="Меню" aria-expanded="false" aria-controls="guideMenu"></button>
+<nav id="guideMenu" hidden><a href="#step1">Подготовка к игре</a><a href="#rules">Правила</a><a href="#roles">Роли и победа</a><a href="#turn">Ход игрока</a><a href="#catalog">Карты</a></nav>
+</div>
+<div id="progress"><a id="previousStep"><span>←</span> Назад</a><span id="stepNumber"></span></div>
+<div id="scene" tabindex="-1"></div>
+<a id="continueStep"></a>
+</section>
 <a class="skip" href="#rules">К правилам</a>
 <header class="header"><div class="shell bar">
-<a href="#top" class="brand"><svg aria-hidden="true"><use href="#compass"/></svg> PIRATES</a>
+<a href="#home" class="brand"><svg aria-hidden="true"><use href="#compass"/></svg> Пробитое корыто</a>
 <a href="#catalog" class="head-link"><svg aria-hidden="true"><use href="#stack"/></svg> Карты</a>
 </div></header>
-<section class="hero" aria-labelledby="title">
+<section class="hero" hidden aria-labelledby="title">
 <img src="storm.webp" width="760" height="680" fetchpriority="high" alt="">
 <div class="shell hero-inner">
 <h1 id="title">Правила<br>игры</h1>
-<p>5–10 игроков <span>·</span> Версия для плейтеста</p>
+<p>6–10 игроков <span>·</span> Версия для плейтеста</p>
 <a href="#quick" class="primary">Быстрый старт <svg aria-hidden="true"><use href="#arrow"/></svg></a>
 </div>
 </section>
@@ -50,14 +60,14 @@
 <h2 id="contents">Разделы правил</h2>
 <details class="chapter" id="setup"><summary><span><strong>Подготовка</strong><small>Раздать роли и подготовить стол</small></span><svg aria-hidden="true"><use href="#chevron"/></svg></summary><div class="chapter-body"><p>Для игры нужны 121 игровая карта, карты персонажей, карты ролей, персональные планшеты и красные кубики здоровья. В центре стола оставьте место для колоды, открытого сброса и одного действующего глобального события.</p>
 <ol>
-<li>Соберите набор ролей по числу игроков. Перемешайте его и раздайте по одной роли в закрытую. Кэп сразу открывает свою роль. Остальные держат роли в тайне до выбывания или до раскрытия по правилам.</li>
+<li>Соберите набор ролей по числу игроков. Перемешайте его и раздайте по одной роли взакрытую. Кэп сразу открывает свою роль. Остальные держат роли в тайне до выбывания или до раскрытия по правилам.</li>
 <li>Перемешайте персонажей и раздайте каждому по одному. Положите своего персонажа перед собой лицом вверх. Роль и персонаж независимы.</li>
 <li>Положите на планшет столько красных кубиков, сколько значков здоровья на персонаже. Кэп начинает с одним дополнительным кубиком. У Кэпа этот кубик также увеличивает максимум здоровья на один.</li>
 <li>Перемешайте 121 игровую карту. Раздайте каждому столько карт, сколько у него здоровья в начале партии, включая дополнительную карту Кэпа. Остальные карты положите в центр лицом вниз.</li>
 <li>Кэп ходит первым. Дальше ход идёт по часовой стрелке среди живых игроков.</li>
 </ol>
 <h3>Наборы ролей</h3>
-<p>Распределение на десятерых взято из авторского описания. Наборы на 5–9 игроков предложены для плейтеста.</p>
+<p><a href="#step1">Подобрать роли по числу игроков</a></p>
 <table>
 <thead>
 <tr>
@@ -70,61 +80,11 @@
 <th style="text-align:right">Крот</th>
 </tr>
 </thead>
-<tbody>
-<tr>
-<td>5</td>
-<td style="text-align:right">1</td>
-<td style="text-align:right">1</td>
-<td style="text-align:right">2</td>
-<td style="text-align:right">1</td>
-<td style="text-align:right">0</td>
-<td style="text-align:right">0</td>
-</tr>
-<tr>
-<td>6</td>
-<td style="text-align:right">1</td>
-<td style="text-align:right">1</td>
-<td style="text-align:right">3</td>
-<td style="text-align:right">1</td>
-<td style="text-align:right">0</td>
-<td style="text-align:right">0</td>
-</tr>
-<tr>
-<td>7</td>
-<td style="text-align:right">1</td>
-<td style="text-align:right">2</td>
-<td style="text-align:right">3</td>
-<td style="text-align:right">1</td>
-<td style="text-align:right">0</td>
-<td style="text-align:right">0</td>
-</tr>
-<tr>
-<td>8</td>
-<td style="text-align:right">1</td>
-<td style="text-align:right">2</td>
-<td style="text-align:right">4</td>
-<td style="text-align:right">1</td>
-<td style="text-align:right">0</td>
-<td style="text-align:right">0</td>
-</tr>
-<tr>
-<td>9</td>
-<td style="text-align:right">1</td>
-<td style="text-align:right">2</td>
-<td style="text-align:right">4</td>
-<td style="text-align:right">1</td>
-<td style="text-align:right">0</td>
-<td style="text-align:right">1</td>
-</tr>
-<tr>
-<td>10</td>
-<td style="text-align:right">1</td>
-<td style="text-align:right">2</td>
-<td style="text-align:right">4</td>
-<td style="text-align:right">1</td>
-<td style="text-align:right">1</td>
-<td style="text-align:right">1</td>
-</tr>
+<tbody><tr><td>6</td><td style="text-align:right">1</td><td style="text-align:right">1</td><td style="text-align:right">3</td><td style="text-align:right">1</td><td style="text-align:right">0</td><td style="text-align:right">0</td></tr>
+<tr><td>7</td><td style="text-align:right">1</td><td style="text-align:right">2</td><td style="text-align:right">3</td><td style="text-align:right">1</td><td style="text-align:right">0</td><td style="text-align:right">0</td></tr>
+<tr><td>8</td><td style="text-align:right">1</td><td style="text-align:right">2</td><td style="text-align:right">3</td><td style="text-align:right">1</td><td style="text-align:right">1</td><td style="text-align:right">0</td></tr>
+<tr><td>9</td><td style="text-align:right">1</td><td style="text-align:right">2</td><td style="text-align:right">4</td><td style="text-align:right">1</td><td style="text-align:right">1</td><td style="text-align:right">0</td></tr>
+<tr><td>10</td><td style="text-align:right">1</td><td style="text-align:right">2</td><td style="text-align:right">4</td><td style="text-align:right">1</td><td style="text-align:right">1</td><td style="text-align:right">1</td></tr>
 </tbody>
 </table>
 <p>Из 12 напечатанных карт ролей в партии на десятерых используются 10. Один Юнга и один Плут остаются в коробке.</p>
@@ -216,7 +176,7 @@
 <li><strong>Легендарные карты</strong> находятся в общей колоде. Разыгрывай их как одноразовые действия, если текст не задаёт свой порядок, как у «Рулетки» и «Воскреса».</li>
 <li><strong>Реакции</strong> разыгрываются из руки только в указанный на них момент, в том числе в чужой ход.</li>
 </ul>
-<p>Глобальное событие действует до начала следующего хода игрока, который его разыграл. Если этот игрок выбывает раньше, событие уходит в сброс сразу после разрешения текущего действия. Карты 95–101 считаются глобальными событиями для «Облома» и способности Поли. Карты 102–107 в этой редакции считаются разовыми легендарными действиями.</p>
+<p>Глобальное событие действует до начала следующего хода игрока, который его разыграл. Если этот игрок выбывает раньше, событие уходит в сброс сразу после разрешения текущего действия. Карты 96–101 считаются глобальными событиями для «Облома» и способности Поли. Карты 102–107 в этой редакции считаются разовыми легендарными действиями.</p>
 <div class="examples"><span>Карты к разделу</span><div><button type="button" data-card="card-front-95">ШТОРМ<svg aria-hidden="true"><use href="#external"/></svg></button><button type="button" data-card="card-front-102">КРАКЕН<svg aria-hidden="true"><use href="#external"/></svg></button></div></div></div></details>
 <details class="chapter" id="marks"><summary><span><strong>Проверки меток</strong><small>Щит, вспышка и проверки</small></span><svg aria-hidden="true"><use href="#chevron"/></svg></summary><div class="chapter-body"><p>Открой верхнюю карту общей колоды, проверь маленький значок рядом с названием и положи открытую карту в сброс. Её текст при проверке не применяется. Флаг над иллюстрацией указывает тип карты.</p>
 <table>
@@ -303,7 +263,7 @@
 <button id="more" class="outline more" type="button" hidden>Показать ещё карты</button>
 <noscript>Для поиска и просмотра карт включи JavaScript. Правила выше открываются и без него.</noscript>
 </section>
-<footer><a href="#top">В начало</a><button id="print" type="button">Распечатать правила</button></footer>
+<footer><a href="#home">В начало</a><button id="print" type="button">Распечатать правила</button></footer>
 </main>
 <nav class="bottom" aria-label="Быстрая навигация">
 <a href="#rules" data-nav="rules" aria-current="location"><svg aria-hidden="true"><use href="#book"/></svg>Правила</a>

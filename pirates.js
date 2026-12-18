@@ -279,3 +279,81 @@ if ('IntersectionObserver' in window) {
   }, {rootMargin: '160px'});
   observer.observe(get('catalog'));
 } else updateCatalog();
+
+// Use the rules table as the single source for the role counts.
+const roster = get('setup').querySelector('table');
+const guide = get('guide');
+const scene = get('scene');
+const menuToggle = get('toggleGuide');
+function menuOpen(open) {
+  get('guideMenu').hidden = !open;
+  menuToggle.setAttribute('aria-expanded', String(open));
+}
+menuToggle.onclick = () => menuOpen(get('guideMenu').hidden);
+guide.addEventListener('click', e => {
+  if (!menuToggle.contains(e.target)) menuOpen(false);
+});
+guide.addEventListener('keydown', e => {
+  if (e.key === 'Escape') { menuOpen(false); menuToggle.focus(); }
+});
+const fan = (...names) => '<div class="fan">'+names.map(name =>
+  '<img alt="" src="'+name+'-back.webp">').join('')+'</div>';
+function showGuide() {
+  menuOpen(false);
+  const match = /^#step([1-7])(?:-(6|7|8|9|10))?$/.exec(location.hash);
+  const active = !!match || ['', '#home','#top'].includes(location.hash);
+  guide.hidden = !active;
+  document.body.classList.toggle('preparing',active);
+  if (!active) return;
+  const step = Number(match?.[1] || 0);
+  let players = Number(match?.[2] || 6);
+  const link = n => '#step'+n+'-'+players;
+  guide.dataset.step = step;
+  get('progress').hidden = !step || step === 7;
+  get('stepNumber').textContent = 'Шаг №'+step;
+  get('previousStep').href = step > 1 ? link(step-1) : '#home';
+  const next = get('continueStep');
+  next.href = step === 7 ? '#turn' : link(step+1);
+  next.textContent = step === 0 ? 'Подготовка к игре' : step === 7 ? 'Начать игру' : 'Продолжить';
+  const roles = [...roster.tBodies[0].rows[players-6].cells].slice(1)
+    .filter(cell => +cell.textContent)
+    .map(cell => '<span>'+cell.dataset.label+' ×'+cell.textContent+'</span>').join('');
+  const layout = (art,body,note) => '<div class="instruction">'+art+'<p>'+body+'</p></div><div class="note">'+note+'</div>';
+  switch (step) {
+    case 0: scene.innerHTML = '<h1>Как<br>начать<br>играть</h1>Руководство на 6–10 игроков'; break;
+    case 1:
+      scene.innerHTML = 'Выберите количество игроков<div class="counter"><button aria-label="Уменьшить">−</button><output aria-live="polite"></output><button aria-label="Увеличить">+</button></div>';
+      const [minus,plus] = scene.querySelectorAll('button');
+      function change(delta) {
+        players = Math.min(10,Math.max(6,players+delta));
+        scene.querySelector('output').value = players;
+        minus.disabled = players === 6;
+        plus.disabled = players === 10;
+        next.href = link(2);
+        if (delta) history.replaceState(null,'',link(1));
+      }
+      minus.onclick = () => change(-1);
+      plus.onclick = () => change(1);
+      change(0);
+      break;
+    case 2: scene.innerHTML = '<p>Соберите указанные роли, перемешайте<br>и раздайте каждому по одной взакрытую.</p><div class="counts">'+roles+'</div>'; break;
+    case 3: scene.innerHTML = `<p>Перемешайте карты персонажей.<br>Раздайте по одной взакрытую каждому из ${players} игроков.</p>`; break;
+    case 4: scene.innerHTML = layout(fan('role','hero'),'Выложите обе карты на планшет.<br>Персонажа — лицом вверх.<br>Роль — лицом вниз.','Только Кэп раскрывает свою роль.'); break;
+    case 5: scene.innerHTML = layout('<div class="ruby" aria-hidden="true"><i></i><i></i><i></i></div><h2>Здоровье</h2>','Возьмите столько кубиков здоровья,<br>сколько указано на карте персонажа.','Кэп получает +1 к максимальному и начальному здоровью.'); break;
+    case 6: scene.innerHTML = layout(fan('card','card','card'),'Перемешайте игровую колоду и раздайте каждому столько карт, сколько у него здоровья.','Оставшуюся колоду положите в центр стола лицом вниз.'); break;
+    case 7: scene.innerHTML = '<h1>Погнали!</h1>Первым ходит Кэп. Далее ход передаётся по часовой стрелке.'; break;
+  }
+  scene.setAttribute('aria-label',step && step<7 ? 'Шаг '+step : next.textContent);
+  window.scrollTo(0,0);
+  scene.focus({preventScroll:true});
+}
+window.addEventListener('hashchange', () => {
+  const leaving = !guide.hidden;
+  showGuide();
+  if (leaving && guide.hidden) {
+    const target = get(location.hash.slice(1));
+    target?.scrollIntoView();
+    target?.querySelector('summary')?.focus({preventScroll:true});
+  }
+});
+showGuide();
