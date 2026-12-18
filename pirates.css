@@ -137,3 +137,4 @@ dialog::backdrop{background:#10020999}
 #range a{display:inline-block;padding:10px 0;color:var(--target)}
 @media(max-height:690px){.table-map{margin:10px auto 6px}.legend{margin-bottom:8px}.adjust{padding:6px 0}}
 @media print{#range{display:none!important}}
+#effective{border-top:1px solid var(--line);padding-top:12px;color:var(--target);font-weight:600}
