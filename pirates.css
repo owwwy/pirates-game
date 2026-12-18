@@ -138,3 +138,11 @@ dialog::backdrop{background:#10020999}
 @media(max-height:690px){.table-map{margin:10px auto 6px}.legend{margin-bottom:8px}.adjust{padding:6px 0}}
 @media print{#range{display:none!important}}
 #effective{border-top:1px solid var(--line);padding-top:12px;color:var(--target);font-weight:600}
+
+/* Rule revision: calculator controls and updated card text */
+.range-options{display:grid;gap:10px;margin:16px 0;color:var(--paper)}
+.range-options label{display:flex;gap:10px;align-items:center;font-size:15px}
+.range-options input{accent-color:#ffbf7e;width:18px;height:18px;flex:none}
+#detail-text strong{color:var(--paper)}
+#detail-text p{margin:8px 0}
+#detail-text small{display:block;font-size:12px;opacity:.8;margin-top:12px}
