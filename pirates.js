@@ -2,17 +2,11 @@ const get = id => document.getElementById(id);
 const cards = JSON.parse(get('card-data').textContent);
 const cardIndex = new Map(cards.map(card => [card.id, card]));
 const chapters = [...document.querySelectorAll('.chapter')];
-const searchDialog = get('search-dialog');
 const cardDialog = get('card-dialog');
 const globalQuery = get('global-query');
 const cardQuery = get('card-query');
-const deck = get('card-kind');
-const category = get('card-category');
 const grid = get('card-grid');
-const batchSize = 12;
 const sheets = new Map();
-let filtered = cards;
-let visible = batchSize;
 let sequence = [];
 let current = -1;
 let requestId = 0;
@@ -42,10 +36,9 @@ function createCard(card) {
   image.alt = '';
   image.loading = 'lazy';
   image.decoding = 'async';
-  image.src = 'thumbs-' + String(card.sheet).padStart(2,'0') + '.webp';
-  const x = -Math.round(card.position[0] * 3);
-  thumb.style.setProperty('--x', x + '%');
-  thumb.style.setProperty('--y', -card.position[1] + '%');
+  image.src = 'deck' + Math.floor(card.thumb / 12) + '.webp';
+  thumb.style.setProperty('--x', -(card.thumb % 3) * 100 + '%');
+  thumb.style.setProperty('--y', -Math.floor(card.thumb % 12 / 3) * 100 + '%');
   thumb.append(image);
   const title = document.createElement('span');
   title.className = 'card-label';
@@ -53,33 +46,6 @@ function createCard(card) {
   button.append(thumb, title);
   li.append(button);
   return li;
-}
-
-function renderCatalog() {
-  grid.replaceChildren(...filtered.slice(0,visible).map(createCard));
-  get('catalog-count').textContent = filtered.length
-    ? `Показано ${Math.min(visible,filtered.length)} из ${filtered.length}`
-    : 'Карты не найдены. Попробуй другое слово или сбрось фильтры.';
-  get('more').hidden = filtered.length <= visible;
-}
-
-function updateCatalog() {
-  const query = normalize(cardQuery.value);
-  get('category-field').hidden = !['all','card'].includes(deck.value);
-  if (get('category-field').hidden) category.value = 'all';
-  const selection = cards.filter(card =>
-    (deck.value === 'all' || card.kind === deck.value) &&
-    (category.value === 'all' || card.category === category.value));
-  filtered = query ? ranked(selection,query,card => card.name,card => card.text) : selection;
-  visible = batchSize;
-  renderCatalog();
-}
-
-function entries(parent, label, matches, makeButton) {
-  if (!matches.length) return;
-  const heading = document.createElement('h3');
-  heading.textContent = label;
-  parent.append(heading, ...matches.map(makeButton));
 }
 
 function resultButton(name, hint, handler) {
@@ -93,45 +59,6 @@ function resultButton(name, hint, handler) {
   }
   button.addEventListener('click', handler);
   return button;
-}
-
-function goToChapter(chapter) {
-  chapter.open = true;
-  if (location.hash !== '#' + chapter.id) history.pushState(null,'','#' + chapter.id);
-  chapter.scrollIntoView();
-  chapter.querySelector('summary').focus({preventScroll: true});
-  updateNav();
-}
-
-function renderSearch() {
-  const query = normalize(globalQuery.value);
-  const results = get('results');
-  const chapterTitle = chapter => chapter.querySelector('summary strong').textContent;
-  results.replaceChildren();
-  if (!query) {
-    entries(results, 'Разделы', [get('turn'),get('marks'),get('reactions'),get('elimination')], chapter =>
-      resultButton(chapterTitle(chapter), '', () => { searchDialog.close(); goToChapter(chapter); }));
-    return;
-  }
-  const matchedChapters = ranked(chapters,query,chapterTitle,chapter => chapter.querySelector('.chapter-body').textContent);
-  const matchedCards = ranked(cards,query,card => card.name,card => card.text);
-  entries(results,'Правила',matchedChapters,chapter => resultButton(chapterTitle(chapter),'',() => {
-    searchDialog.close();
-    goToChapter(chapter);
-  }));
-  entries(results,'Карты',matchedCards.slice(0,8),card => resultButton(card.name,card.category,() => openCard(card.id,matchedCards)));
-  if (matchedCards.length > 8) {
-    results.append(resultButton('Показать все совпадения в каталоге','',() => {
-      searchDialog.close();
-      cardQuery.value = globalQuery.value;
-      deck.value = 'all';
-      category.value = 'all';
-      updateCatalog();
-      location.hash = 'catalog';
-      cardQuery.focus({preventScroll: true});
-    }));
-  }
-  if (!matchedCards.length && !matchedChapters.length) results.textContent = 'Совпадений нет. Попробуй, например, «БАХ» или «Нычка».';
 }
 
 function setImageStatus(message) {
@@ -158,7 +85,8 @@ async function showCard() {
   const token = ++requestId;
   const image = get('detail-image');
   get('detail-title').textContent = card.name;
-  get('detail-text').textContent = card.text;
+  get('detail-text').textContent = explanation(card);
+  image.alt = card.name + '. ' + card.text;
   get('detail-text').hidden = !card.text;
   get('detail-position').textContent = `${current + 1} / ${sequence.length}`;
   get('prev-card').disabled = current === 0;
@@ -176,7 +104,7 @@ async function showCard() {
     image.hidden = false;
     setImageStatus('');
   } catch {
-    if (token === requestId) setImageStatus('Изображение не загрузилось. Текст карты доступен ниже.');
+    if (token === requestId) { setImageStatus('Изображение не загрузилось.'); get('detail-text').textContent = card.text; }
   }
 }
 
@@ -195,48 +123,6 @@ function stepCard(step) {
   showCard();
 }
 
-function updateNav() {
-  const section = location.hash === '#catalog' ? 'catalog' : 'rules';
-  document.querySelectorAll('[data-nav]').forEach(link => {
-    if (link.dataset.nav === section) link.setAttribute('aria-current','location');
-    else link.removeAttribute('aria-current');
-  });
-}
-
-function openLinkedChapter() {
-  const chapter = chapters.find(item => '#' + item.id === location.hash);
-  if (chapter && !chapter.open) {
-    chapter.open = true;
-    chapter.scrollIntoView();
-  }
-  updateNav();
-}
-
-document.addEventListener('click', event => {
-  const button = event.target.closest('[data-card]');
-  if (button) {
-    const card = cardIndex.get(button.dataset.card);
-    openCard(card.id,button.closest('#card-grid') ? filtered : [card]);
-  }
-});
-get('catalog-form').addEventListener('submit', event => event.preventDefault());
-cardQuery.addEventListener('input',updateCatalog);
-deck.addEventListener('change',updateCatalog);
-category.addEventListener('change',updateCatalog);
-get('more').addEventListener('click', () => {
-  const start = visible;
-  visible += batchSize;
-  grid.append(...filtered.slice(start,visible).map(createCard));
-  get('catalog-count').textContent = `Показано ${Math.min(visible,filtered.length)} из ${filtered.length}`;
-  get('more').hidden = filtered.length <= visible;
-  grid.children[start]?.querySelector('button')?.focus({preventScroll:true});
-});
-get('search-open').addEventListener('click', () => {
-  searchDialog.showModal();
-  renderSearch();
-  globalQuery.focus();
-});
-globalQuery.addEventListener('input',renderSearch);
 get('prev-card').addEventListener('click',() => stepCard(-1));
 get('next-card').addEventListener('click',() => stepCard(1));
 cardDialog.addEventListener('keydown', event => {
@@ -244,18 +130,6 @@ cardDialog.addEventListener('keydown', event => {
   if (event.key === 'ArrowRight') stepCard(1);
 });
 cardDialog.addEventListener('close', () => { requestId++; });
-window.addEventListener('hashchange',openLinkedChapter);
-get('print').addEventListener('click',() => window.print());
-
-let closedBeforePrint = [];
-window.addEventListener('beforeprint',() => {
-  closedBeforePrint = chapters.filter(chapter => !chapter.open);
-  closedBeforePrint.forEach(chapter => { chapter.open = true; });
-});
-window.addEventListener('afterprint',() => {
-  closedBeforePrint.forEach(chapter => { chapter.open = false; });
-});
-
 for (const table of document.querySelectorAll('.chapter table')) {
   const wrap = document.createElement('div');
   wrap.className = 'table-wrap';
@@ -270,40 +144,19 @@ for (const table of document.querySelectorAll('.chapter table')) {
   }
 }
 
-openLinkedChapter();
-if ('IntersectionObserver' in window) {
-  const observer = new IntersectionObserver(entries => {
-    if (!entries.some(entry => entry.isIntersecting)) return;
-    observer.disconnect();
-    updateCatalog();
-  }, {rootMargin: '160px'});
-  observer.observe(get('catalog'));
-} else updateCatalog();
-
 // Use the rules table as the single source for the role counts.
 const roster = get('setup').querySelector('table');
 const guide = get('guide');
 const scene = get('scene');
 const menuToggle = get('toggleGuide');
-function menuOpen(open) {
-  get('guideMenu').hidden = !open;
-  menuToggle.setAttribute('aria-expanded', String(open));
-}
-menuToggle.onclick = () => menuOpen(get('guideMenu').hidden);
-guide.addEventListener('click', e => {
-  if (!menuToggle.contains(e.target)) menuOpen(false);
-});
-guide.addEventListener('keydown', e => {
-  if (e.key === 'Escape') { menuOpen(false); menuToggle.focus(); }
-});
 const fan = (...names) => '<div class="fan">'+names.map(name =>
   '<img alt="" src="'+name+'-back.webp">').join('')+'</div>';
 function showGuide() {
-  menuOpen(false);
+  
   const match = /^#step([1-7])(?:-(6|7|8|9|10))?$/.exec(location.hash);
   const active = !!match || ['', '#home','#top'].includes(location.hash);
   guide.hidden = !active;
-  document.body.classList.toggle('preparing',active);
+  document.body.dataset.step = active ? (match?.[1] || '0') : '';
   if (!active) return;
   const step = Number(match?.[1] || 0);
   let players = Number(match?.[2] || 6);
@@ -320,9 +173,9 @@ function showGuide() {
     .map(cell => '<span>'+cell.dataset.label+' ×'+cell.textContent+'</span>').join('');
   const layout = (art,body,note) => '<div class="instruction">'+art+'<p>'+body+'</p></div><div class="note">'+note+'</div>';
   switch (step) {
-    case 0: scene.innerHTML = '<h1>Как<br>начать<br>играть</h1>Руководство на 6–10 игроков'; break;
+    case 0: scene.innerHTML = '<h1>Как<br>начать<br>играть</h1>Руководство на 6 — 10 игроков'; break;
     case 1:
-      scene.innerHTML = 'Выберите количество игроков<div class="counter"><button aria-label="Уменьшить">−</button><output aria-live="polite"></output><button aria-label="Увеличить">+</button></div>';
+      scene.innerHTML = 'Выберите кол-во игроков<div class="counter"><button aria-label="Уменьшить">−</button><output aria-live="polite"></output><button aria-label="Увеличить">+</button></div>';
       const [minus,plus] = scene.querySelectorAll('button');
       function change(delta) {
         players = Math.min(10,Math.max(6,players+delta));
@@ -336,10 +189,10 @@ function showGuide() {
       plus.onclick = () => change(1);
       change(0);
       break;
-    case 2: scene.innerHTML = '<p>Соберите указанные роли, перемешайте<br>и раздайте каждому по одной взакрытую.</p><div class="counts">'+roles+'</div>'; break;
-    case 3: scene.innerHTML = `<p>Перемешайте карты персонажей.<br>Раздайте по одной взакрытую каждому из ${players} игроков.</p>`; break;
+    case 2: scene.innerHTML = '<p>Перемешайте эти роли и раздайте<br>каждому по одной взакрытую.</p><div class="counts">'+roles+'</div>'; break;
+    case 3: scene.innerHTML = `<p>Перемешайте колоду персонажей и раздайте ${players} карт — по одной взакрытую.</p>`; break;
     case 4: scene.innerHTML = layout(fan('role','hero'),'Выложите обе карты на планшет.<br>Персонажа — лицом вверх.<br>Роль — лицом вниз.','Только Кэп раскрывает свою роль.'); break;
-    case 5: scene.innerHTML = layout('<div class="ruby" aria-hidden="true"><i></i><i></i><i></i></div><h2>Здоровье</h2>','Возьмите столько кубиков здоровья,<br>сколько указано на карте персонажа.','Кэп получает +1 к максимальному и начальному здоровью.'); break;
+    case 5: scene.innerHTML = layout('<img class="ruby" src="health.webp" alt=""><h2>Здоровье</h2>','Возьмите столько кубиков здоровья,<br>сколько указано на карте персонажа.','Кэп получает +1 к максимальному и начальному здоровью.'); break;
     case 6: scene.innerHTML = layout(fan('card','card','card'),'Перемешайте игровую колоду и раздайте каждому столько карт, сколько у него здоровья.','Оставшуюся колоду положите в центр стола лицом вниз.'); break;
     case 7: scene.innerHTML = '<h1>Погнали!</h1>Первым ходит Кэп. Далее ход передаётся по часовой стрелке.'; break;
   }
@@ -347,13 +200,140 @@ function showGuide() {
   window.scrollTo(0,0);
   scene.focus({preventScroll:true});
 }
-window.addEventListener('hashchange', () => {
-  const leaving = !guide.hidden;
+
+const tips = {
+  'Кракен':'Считайте только карты в руке. Оружие и эффекты на столе не входят в расчёт.',
+  'Банкрот':'Считай оставшиеся кубики, а не максимум на персонаже. Если у тебя два кубика из четырёх, возьми две карты.',
+  'Липа':'Покажи карту роли только тому, кто разыграл Липу. После проверки верни её на планшет лицом вниз.',
+  'Воскрес':'Для этого хода действуют обычные ограничения на БАХ. Возвращение не отменяет награду, уже полученную за выбывание.',
+  'Казик':'Соберите ставки отдельно от колоды. В розыгрыше участвуют только те, кто поставил карту.',
+  'Пир':'Следите за максимумом каждого персонажа. Кэп учитывает свой дополнительный кубик.',
+  'Лана':'Карты на планшете Ланы остаются доступными для Отжима и Ущерба.',
+  'Олег Кривой Компас':'Отложи две карты из руки до добора. Обмен не считается дополнительным добором для Хапка.',
+  'Олег Златобородый':'Против БАХ Дена эта способность заменяет только один из двух ответов.',
+  'Поля':'Оружие на столе подходит для этой способности. Карты в руке соперника недоступны.',
+  'Стас':'Обычный добор в начале хода не запускает способность. Фарт и Клад дают дополнительный добор.',
+  'Вика':'Помоги до потери последнего кубика. Игрок с нулём здоровья уже выбыл.',
+  'Саша':'Бери карту вслепую. Если у обидчика пустая рука, забирать с его планшета ничего нельзя.',
+  'Бах':'Сосед без Плота в пределах выстрела даже без оружия. Если цель сыграла МИМО или выстрел отменили, обычный лимит БАХ на этот ход уже потрачен.',
+  'Мимо':'Сыграй до потери здоровья. Даже с последним кубиком можно защититься. Если его уже сняли, отвечать поздно.',
+  'Ром':'Сначала проверь максимум здоровья. У Кэпа он на один выше значения на персонаже. После потери последнего кубика выпить Ром уже нельзя.',
+  'Отжим':'Назови карту на столе или тяни вслепую из руки. У Ланы можно забрать карту со стола, но её рука защищена.',
+  'Ущерб':'На столе выбирай конкретную карту, из руки тяни случайную. Карта отправляется в сброс, а не в твою руку.',
+  'Замес':'Первым отвечает соперник. Сброшенные в споре БАХ не тратят обычный лимит выстрелов в твой ход.',
+  'Бунт':'Сброс БАХ в ответ не считается выстрелом. Оружие и расстояние между игроками здесь не важны.',
+  'Залп':'Можно защититься картой МИМО до потери здоровья. Нычка срабатывает только против БАХ.',
+  'Куш':'Если за столом осталось пятеро, открой пять карт. Первым выбираешь ты, дальше по часовой стрелке.',
+  'Гулаг':'Щит и вспышка позволяют продолжить ход. Пустая карта означает пропуск без добора и действий. В обоих случаях сбрось ГУЛАГ.',
+  'Нычка':'Одна проверка на каждый БАХ. И щит, и вспышка дают один успешный ответ. Если карта пустая, ещё можно сыграть МИМО.',
+  'Плот':'Если вы сидите рядом, для соседа расстояние до тебя станет 2. Для тебя расстояние до него останется 1.',
+  'Зум':'Игрок на расстоянии 2 теперь в пределах обычного БАХ. Расстояние до соседа остаётся равным 1.',
+  'Бомба':'Щит безопасен. Передай Бомбу влево, пропуская выбывших и игроков, у которых уже есть Бомба.',
+  'Метка':'Это проклятие. Значки щита и вспышки на других картах не помогают от него избавиться.',
+  'Спор':'Оба тайно выбирают от одной до трёх карт из руки. Вскрывайте ставки одновременно.',
+  'Ва-банк':'Сама карта входит в минимум. Если в руке только Ва-банк и ещё одна карта, уже можно рискнуть. И щит, и вспышка оставят тебя без добора.',
+  'Рулетка':'Начинает тот, кто сыграл карту. Идите по часовой стрелке. Щит не останавливает игру. Открытые карты отложите до конца проверки.',
+  'Мятеж':'Передавайте оружие одновременно. Если справа у соседа пусто, после обмена у тебя тоже не будет оружия.',
+  'Отдача':'Проверь здоровье после попадания. Если остался хотя бы один кубик, можно ответить. При нуле ты уже выбыл.',
+  'Подстава':'После перенаправления право на защиту получает новая цель. Дождитесь её ответа, прежде чем снимать здоровье.',
+  'Кидок':'Реагируй в момент выкладывания оружия. Уже лежащее на столе оружие так забрать нельзя.',
+  'Саня':'Подходят и щит, и вспышка. Вскрытая карта уходит в сброс и не входит в три карты награды.',
+  'Витас':'БАХ, Замес, Бунт и Залп считаются разборкой даже при отмене.',
+  'Ден':'Одна успешная проверка Нычки даёт только один ответ. Понадобится ещё один способ защиты.',
+  'Кэп':'Открой роль сразу. Например, с персонажем на 4 здоровья начинаешь с 5 кубиками и 5 картами.',
+  'Вор':'После твоего выбывания игрок, который тебя убил, берёт три карты.',
+  'Юнга':'Держи роль в тайне. Если тебя убьёт Кэп, он потеряет карты с руки и со стола.',
+  'Крот':'Если доживёшь до конца партии, разделишь победу с выигравшей стороной.'
+};
+function explanation(card) {
+  if (tips[card.name]) return tips[card.name];
+  if (card.kind === 'hero') return 'Способность действует независимо от тайной роли. Во время Карнавала способности всех персонажей временно отключены.';
+  if (card.kind === 'role') return get('roles').querySelectorAll('tbody tr')[card.name === 'Псих' ? 4 : 3].cells[1].textContent;
+  const n = Number(card.id.split('-').pop());
+  if (n >= 95 && n <= 101) return 'Заменяет предыдущее событие. Если никто не сыграет новое, убери эту карту в начале своего следующего хода.';
+  if (n >= 75 && n <= 82) return 'Если у тебя уже есть оружие, сбрось старое. Чтобы выстрелить, всё равно нужна карта БАХ.';
+  if (n >= 108) return 'Можно сыграть в чужой ход. На одно исходное действие каждый игрок может дать только одну реакцию. Последняя реакция разрешается первой.';
+  if (n === 59 || n === 61) return 'Этот добор считается дополнительным. Дай другим игрокам возможность применить Хапок или способность Стаса.';
+  if (n === 87 || n === 89) return 'Оставь карту на столе, пока действует эффект. Две одноимённые карты на одного игрока выложить нельзя.';
+  return 'После розыгрыша отправь карту в сброс. Если она открылась при проверке метки, её действие не срабатывает.';
+}
+const menu = get('guideMenu');
+const main = document.querySelector('main');
+let filtered = cards;
+function findCards(query) {
+  return query ? ranked(cards, query, c => c.name, c => c.aliases+' '+c.category) : cards;
+}
+function catalog() {
+  filtered = findCards(normalize(cardQuery.value));
+  grid.replaceChildren(...filtered.map(createCard));
+  get('catalog-count').textContent = filtered.length ? 'Карт найдено — '+filtered.length : 'Ничего не найдено. Попробуй другое название.';
+}
+function search() {
+  const q = normalize(globalQuery.value);
+  const results = get('results');
+  results.replaceChildren();
+  get('links').hidden = !!q;
+  if (!q) return;
+  const title = ch => ch.querySelector('h1').textContent;
+  const hits = ranked(chapters,q,title,ch => ch.querySelector('.chapter-body').textContent);
+  const matches = findCards(q);
+  for (const ch of hits) results.append(resultButton(title(ch),'Правила',()=>navigate('#'+ch.id)));
+  for (const card of matches) results.append(resultButton(card.name,card.category,()=>openCard(card.id,matches)));
+  if (!results.childElementCount) results.textContent='Ничего не найдено';
+}
+let savedY = 0;
+function menuOpen(open) {
+  if (open === !menu.hidden) return;
+  if (open) savedY = scrollY;
+  menu.hidden = !open;
+  main.hidden = open;
+  menuToggle.setAttribute('aria-expanded',String(open));
+  menuToggle.setAttribute('aria-label',open?'Закрыть меню':'Меню');
+  document.body.classList.toggle('menu-open', open);
+  if (open) { globalQuery.value=''; search(); }
+  window.scrollTo(0,open ? 0 : savedY);
+}
+function navigate(hash) {
+  menuOpen(false);
+  if (hash === location.hash) route();
+  else location.hash=hash;
+}
+function route() {
+  menuOpen(false);
+  if (cardDialog.open) cardDialog.close();
+  const id=location.hash.slice(1);
+  const article=chapters.find(ch => ch.id===id);
+  chapters.forEach(ch => ch.hidden=ch!==article);
+  get('catalog').hidden=id!=='catalog';
+  get('rules').hidden=!!article || id==='catalog';
   showGuide();
-  if (leaving && guide.hidden) {
-    const target = get(location.hash.slice(1));
-    target?.scrollIntoView();
-    target?.querySelector('summary')?.focus({preventScroll:true});
+  if (!guide.hidden) get('rules').hidden=true;
+  if (id==='catalog' && !grid.childElementCount) catalog();
+  window.scrollTo(0,0);
+}
+menuToggle.onclick=()=>menuOpen(menu.hidden);
+document.addEventListener('click',e=>{
+  const a=e.target.closest('a');
+  if (a && !menu.hidden) menuOpen(false);
+  const button=e.target.closest('[data-card]');
+  if (button) {
+    const c=cardIndex.get(button.dataset.card);
+    if(c) openCard(c.id,grid.contains(button)?filtered:[c]);
   }
 });
-showGuide();
+document.addEventListener('keydown',e=>{
+  if (e.key==='Escape' && !cardDialog.open) menuOpen(false);
+});
+get('dismiss').onclick=()=>cardDialog.close();
+cardDialog.onclick=e=>{
+  const rect=cardDialog.getBoundingClientRect();
+  if(e.target===cardDialog && (e.clientY<rect.top || e.clientX<rect.left || e.clientX>rect.right)) cardDialog.close();
+};
+let startY;
+get('dismiss').onpointerdown=e=>{startY=e.clientY;e.target.setPointerCapture(e.pointerId)};
+get('dismiss').onpointerup=e=>{if(e.clientY-startY>35)cardDialog.close()};
+globalQuery.oninput=search;
+cardQuery.oninput=catalog;
+get('print').onclick=()=>window.print();
+window.addEventListener('hashchange',route);
+route();
