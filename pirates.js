@@ -161,6 +161,7 @@ function showGuide() {
   const step = Number(match?.[1] || 0);
   let players = Number(match?.[2] || 6);
   const link = n => '#step'+n+'-'+players;
+  if (step === 1) rangePlayers = players;
   guide.dataset.step = step;
   get('progress').hidden = !step || step === 7;
   get('stepNumber').textContent = 'Шаг №'+step;
@@ -179,6 +180,7 @@ function showGuide() {
       const [minus,plus] = scene.querySelectorAll('button');
       function change(delta) {
         players = Math.min(10,Math.max(6,players+delta));
+        rangePlayers = players;
         scene.querySelector('output').value = players;
         minus.disabled = players === 6;
         plus.disabled = players === 10;
@@ -298,6 +300,50 @@ function navigate(hash) {
   if (hash === location.hash) route();
   else location.hash=hash;
 }
+let rangePlayers = 10;
+let shotRange = 1;
+
+function drawRange() {
+  const n = rangePlayers;
+  const shots = [];
+  const seats = [];
+  let count = 0;
+  for (let i = 0; i < n; i++) {
+    const angle = i * 2 * Math.PI / n;
+    const x = 160 + 134 * Math.sin(angle);
+    const y = 160 - 134 * Math.cos(angle);
+    const distance = Math.min(i,n-i);
+    const reachable = i > 0 && distance <= shotRange;
+    if (reachable) {
+      count++;
+      shots.push('<line x1="160" y1="26" x2="'+x+'" y2="'+y+'"/>');
+    }
+    const state = i === 0 ? 'self' : reachable ? 'hit' : 'far';
+    const label = i === 0 ? 'Ты' : 'Игрок '+i+', расстояние '+distance+(reachable?', в пределах БАХ':', вне дальности');
+    seats.push('<span role="img" aria-label="'+label+'" class="'+state+'" style="left:'+x/3.2+'%;top:'+y/3.2+'%">'+(distance || 'Ты')+'</span>');
+  }
+  get('shots').innerHTML = shots.join('');
+  get('seats').innerHTML = seats.join('');
+  get('total').textContent = count+' из '+(n-1);
+  for (const [id,value,min,max] of [['alive',n,2,10],['power',shotRange,1,5]]) {
+    const output = get(id);
+    output.value = value;
+    output.previousElementSibling.disabled = value === min;
+    output.nextElementSibling.disabled = value === max;
+  }
+}
+for (const id of ['alive','power']) {
+  const output = get(id);
+  for (const delta of [-1,1]) {
+    const button = delta < 0 ? output.previousElementSibling : output.nextElementSibling;
+    button.onclick = () => {
+      if (id === 'alive') rangePlayers += delta;
+      else shotRange += delta;
+      drawRange();
+    };
+  }
+}
+
 function route() {
   menuOpen(false);
   if (cardDialog.open) cardDialog.close();
@@ -305,7 +351,9 @@ function route() {
   const article=chapters.find(ch => ch.id===id);
   chapters.forEach(ch => ch.hidden=ch!==article);
   get('catalog').hidden=id!=='catalog';
-  get('rules').hidden=!!article || id==='catalog';
+  get('range').hidden=id!=='range';
+  if (id==='range') drawRange();
+  get('rules').hidden=!!article || id==='catalog' || id==='range';
   showGuide();
   if (!guide.hidden) get('rules').hidden=true;
   if (id==='catalog' && !grid.childElementCount) catalog();

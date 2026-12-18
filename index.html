@@ -6,8 +6,8 @@
 <meta name="theme-color" content="#160c19">
 <meta name="description" content="Правила и каталог карт настольной игры Пробитое корыто.">
 <title>Пробитое корыто — правила игры</title>
-<link rel="stylesheet" href="pirates.css?v=4">
-<script src="pirates.js?v=4" defer></script>
+<link rel="stylesheet" href="pirates.css?v=5">
+<script src="pirates.js?v=5" defer></script>
 </head>
 <body id="top">
 <svg class="symbols" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
@@ -28,7 +28,7 @@
 </header>
 <nav id="guideMenu" hidden>
 <input type="search" id="global-query" placeholder="Поиск" aria-label="Поиск по правилам и картам">
-<div id="links"><a href="#step1">Подготовка</a><a href="#rules">Разделы правил</a><a href="#catalog">Список карт</a></div>
+<div id="links"><a href="#step1">Подготовка</a><a href="#rules">Разделы правил</a><a href="#catalog">Список карт</a><a href="#range">Дальность</a></div>
 <div id="results" aria-live="polite"></div>
 </nav>
 <main>
@@ -145,7 +145,7 @@
 <p>Способность <strong>раз за ход</strong> можно применить один раз в свой ход, если карта не указывает другой момент. <strong>Раз за ход противника</strong> означает по одному применению в каждый подходящий чужой ход. <strong>Раз за круг</strong> восстанавливается к началу твоего следующего хода. Пропущенный ход тоже считается начавшимся.</p>
 <p>Если нужно взять карту, а колода пуста, перемешайте сброс и соберите новую колоду. Карты, которые ещё разрешаются, лежат на столе отдельно. Если обе стопки пусты, выполните доступную часть добора или проверки и продолжайте игру.</p>
 <div class="examples"><span>Карты к разделу</span><div><button type="button" data-card="card-front-65">ГУЛАГ<svg aria-hidden="true"><use href="#external"/></svg></button><button type="button" data-card="card-front-72">Бомба<svg aria-hidden="true"><use href="#external"/></svg></button></div></div></div></article>
-<article class="chapter" id="combat" hidden><div class="bar"><a href="#rules"><img src="back.svg" alt="">Назад</a><h1>Дистанция, атака и защита</h1></div><div class="chapter-body"><p><strong>Дистанция</strong> — число шагов до другого игрока по кратчайшему пути вокруг стола. Живые соседи находятся на расстоянии 1. Выбывших пропускайте. После всех изменений дистанция до другого игрока не может быть меньше 1.</p>
+<article class="chapter" id="combat" hidden><div class="bar"><a href="#rules"><img src="back.svg" alt="">Назад</a><h1>Дистанция, атака и защита</h1></div><div class="chapter-body"><p><a href="#range">Рассчитать дальность БАХ</a></p><p><strong>Дистанция</strong> — число шагов до другого игрока по кратчайшему пути вокруг стола. Живые соседи находятся на расстоянии 1. Выбывших пропускайте. После всех изменений дистанция до другого игрока не может быть меньше 1.</p>
 <p><strong>Дальность</strong> — максимальная дистанция, на которую достаёт твой БАХ. Без оружия это 1. Оружие меняет дальность или лимит БАХ. Плот увеличивает для других игроков расстояние до его владельца на 1, а Зум уменьшает для своего владельца расстояние до других на 1. Например, с Зумом до игрока через одного будет 1. Если у цели есть Плот, снова 2. Во время Шторма максимальная дальность дальнобойной атаки равна 1. Карты без ограничения дистанции сохраняют собственные правила выбора целей.</p>
 <h3>Как разыграть БАХ</h3>
 <ol>
@@ -237,6 +237,22 @@
 <li><strong>Мятеж и Кидок.</strong> При Мятеже одновременно передайте всё оружие на одно живое место влево, включая пустые позиции. Кидок перехватывает оружие, которое другой игрок только что сыграл из руки.</li>
 </ul>
 <div class="examples"><span>Карты к разделу</span><div><button type="button" data-card="card-front-85">СПОР<svg aria-hidden="true"><use href="#external"/></svg></button><button type="button" data-card="card-front-106">Рулетка<svg aria-hidden="true"><use href="#external"/></svg></button></div></div></div></article>
+<section id="range" hidden>
+<h1>Дальность БАХ</h1>
+<div class="table-map">
+<svg viewBox="0 0 320 320" aria-hidden="true">
+<circle cx="160" cy="160" r="134"/>
+<g id="shots"></g>
+</svg>
+<div id="seats"></div>
+<div class="reach" role="status"><strong id="total"></strong>доступных целей</div>
+</div>
+<div class="legend"><span>В пределах БАХ</span><span>Вне дальности</span></div>
+<div class="adjust">Живых игроков<div><button aria-label="Убрать игрока">−</button><output id="alive"></output><button aria-label="Добавить игрока">+</button></div></div>
+<div class="adjust">Дальность выстрела<div><button aria-label="Уменьшить дальность">−</button><output id="power"></output><button aria-label="Увеличить дальность">+</button></div></div>
+<p>Считай живых игроков вместе с собой. Цифры показывают расстояние без Плота и Зума. Без оружия дальность равна 1.</p>
+<a href="#combat">Дистанция, атака и защита →</a>
+</section>
 <section id="catalog" hidden><h1>Список карт</h1>
 <input type="search" id="card-query" placeholder="Поиск" aria-label="Поиск по картам">
 <ul id="card-grid"></ul><p id="catalog-count" role="status"></p>
